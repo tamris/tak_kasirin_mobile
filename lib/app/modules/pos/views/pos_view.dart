@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -33,28 +34,55 @@ class PosView extends GetView<PosController> {
       appBar: AppBar(
         titleSpacing: 16,
         title: Obx(() {
-          final cafeName = controller.cafeSettings.value.shopName;
+          final settings = controller.cafeSettings.value;
+          final cafeName = settings.shopName;
+          final logoUrl = settings.shopLogoUrl;
+          final hasOutletLogo = logoUrl != null && logoUrl.trim().isNotEmpty;
+
+          Widget buildFallbackLogo() => Image.asset(
+                'assets/icons/app_icon.png',
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => Icon(
+                  Icons.point_of_sale_rounded,
+                  size: 20,
+                  color: AppColors.accent(context),
+                ),
+              );
+
           return Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox(
-                width: 28,
-                height: 28,
-                child: Image.asset(
-                  'assets/icons/app_icon.png',
-                  color: AppColors.isDark(context) ? AppColors.sand : null,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => Icon(
-                    Icons.point_of_sale_rounded,
-                    size: 20,
-                    color: AppColors.accent(context),
-                  ),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 42, maxHeight: 32),
+                  child: hasOutletLogo
+                      ? CachedNetworkImage(
+                          imageUrl: logoUrl.trim(),
+                          height: 32,
+                          fit: BoxFit.contain,
+                          placeholder: (_, __) => SizedBox(
+                            width: 30,
+                            height: 30,
+                            child: buildFallbackLogo(),
+                          ),
+                          errorWidget: (_, __, ___) => SizedBox(
+                            width: 30,
+                            height: 30,
+                            child: buildFallbackLogo(),
+                          ),
+                        )
+                      : SizedBox(
+                          width: 30,
+                          height: 30,
+                          child: buildFallbackLogo(),
+                        ),
                 ),
               ),
               const SizedBox(width: 10),
               Flexible(
                 child: Text(
-                  cafeName.isNotEmpty ? cafeName : 'Tak Kasirin POS',
+                  cafeName.isNotEmpty ? cafeName : 'TakKasirin',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

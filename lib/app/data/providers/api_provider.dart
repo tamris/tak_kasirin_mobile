@@ -287,28 +287,53 @@ class ApiProvider extends getx.GetxService {
           error.type == DioExceptionType.connectionError) {
         return 'Gagal terhubung ke server. Periksa koneksi internet atau pastikan server backend aktif.';
       }
+      final statusCode = error.response?.statusCode;
+      if (statusCode != null && statusCode >= 500) {
+        return 'Terjadi gangguan pada server. Silakan coba lagi beberapa saat atau hubungi admin.';
+      }
       if (error.response?.data != null && error.response?.data is Map) {
         final data = error.response!.data as Map;
         if (data['message'] != null && data['message'].toString().isNotEmpty) {
-          return data['message'].toString();
+          final rawMsg = data['message'].toString().trim();
+          if (_isTechnicalError(rawMsg)) {
+            return 'Terjadi kendala pada server. Silakan coba lagi atau hubungi admin.';
+          }
+          return rawMsg;
         }
       }
-      if (error.response?.statusCode != null) {
-        final code = error.response!.statusCode;
-        if (code == 401) return 'Sesi login kasir telah kedaluwarsa. Silakan login ulang.';
-        if (code == 403) return 'Akses ditolak. Anda tidak memiliki izin untuk fitur ini.';
-        if (code == 404) return 'Data atau layanan yang diminta tidak ditemukan di server.';
-        if (code == 500) return 'Terjadi kendala pada server backend (Error 500). Silakan coba lagi.';
-        return 'Server memberikan respons tidak berhasil ($code).';
+      if (statusCode != null) {
+        if (statusCode == 401) return 'Sesi login kasir telah kedaluwarsa. Silakan login ulang.';
+        if (statusCode == 403) return 'Akses ditolak. Anda tidak memiliki izin untuk fitur ini.';
+        if (statusCode == 404) return 'Data atau layanan yang diminta tidak ditemukan di server.';
+        return 'Server memberikan respons tidak berhasil ($statusCode).';
       }
       return 'Koneksi ke server terputus. Silakan coba beberapa saat lagi.';
     }
 
     // 2. Jika pesan error teknis sistem (exception/crash), jangan tampilkan stack trace mentah ke pengguna
-    if (errorStr.contains('exception') || errorStr.contains('error:')) {
+    if (_isTechnicalError(error.toString()) || errorStr.contains('exception') || errorStr.contains('error:')) {
       return 'Terjadi kendala saat memproses permintaan. Silakan coba lagi.';
     }
 
     return error.toString();
+  }
+
+  /// Deteksi pesan error teknis/SQL/stack trace agar tidak ditampilkan mentah ke kasir
+  static bool _isTechnicalError(String message) {
+    final lower = message.toLowerCase();
+    return lower.contains('sqlstate') ||
+        lower.contains('base table') ||
+        lower.contains('syntax error') ||
+        lower.contains('connection: mysql') ||
+        lower.contains('connection: pgsql') ||
+        lower.contains('call to undefined') ||
+        lower.contains('call to a member function') ||
+        lower.contains('stack trace') ||
+        lower.contains('app\\models\\') ||
+        lower.contains('vendor\\laravel') ||
+        lower.contains('vendor/laravel') ||
+        lower.contains('pdoexception') ||
+        lower.contains('queryexception') ||
+        lower.contains('typeerror');
   }
 }

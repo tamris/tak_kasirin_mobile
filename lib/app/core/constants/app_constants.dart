@@ -11,7 +11,7 @@ class ReleaseNote {
 }
 
 class AppConstants {
-  static const String appName = 'Tak Kasirin POS';
+  static const String appName = 'TakKasirin';
   static const String appVersion = '1.0.0';
   static const String appBuild = '1';
   static const String appReleaseType = 'Stabil';
@@ -26,7 +26,7 @@ class AppConstants {
       version: '1.0.0',
       date: '29 Des 2026',
       highlights: [
-        'Rilis awal Tak Kasirin POS versi SaaS.',
+        'Rilis awal Tak Kasirin Mobile',
         'Transaksi kasir lengkap: Dine In, Take Away, Delivery, Open Bill, serta manajemen Shift & Arus Kas.',
         'Dukungan penuh Mode Offline dengan sinkronisasi otomatis untuk transaksi, Open Bill, dan Shift saat internet kembali terhubung.',
         'Cetak struk otomatis ke printer Bluetooth & LAN untuk Kasir, Barista, Dapur, Captain Order, serta QR Code masukan pelanggan.',

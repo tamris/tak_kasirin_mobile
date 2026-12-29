@@ -22,9 +22,9 @@ class PinLoginView extends StatelessWidget {
         elevation: 0,
         actions: [
           IconButton(
-            tooltip: 'Konfigurasi IP Backend',
+            tooltip: 'Pengaturan Outlet & Server',
             icon: Icon(Icons.settings_outlined, color: AppColors.textSub(context)),
-            onPressed: () => _showServerConfigDialog(context),
+            onPressed: () => _showAuthSettingsDialog(context),
           ),
           const SizedBox(width: 8),
         ],
@@ -75,24 +75,23 @@ class PinLoginView extends StatelessWidget {
         Container(
           width: 76,
           height: 76,
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: AppColors.card(context),
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AppColors.border(context), width: 1.5),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withAlpha(12),
+                color: Colors.black.withAlpha(18),
                 blurRadius: 16,
                 offset: const Offset(0, 6),
               ),
             ],
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
             child: Image.asset(
               'assets/icons/app_icon.png',
-              color: AppColors.isDark(context) ? AppColors.sand : null,
               fit: BoxFit.contain,
               errorBuilder: (_, __, ___) => Icon(
                 Icons.point_of_sale_rounded,
@@ -104,7 +103,7 @@ class PinLoginView extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         Text(
-          'Tak Kasirin POS',
+          'TakKasirin',
           style: TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.bold,
@@ -123,95 +122,69 @@ class PinLoginView extends StatelessWidget {
         const SizedBox(height: 10),
         Obx(() {
           final slug = controller.tenantSlug.value;
-          return InkWell(
-            onTap: () => _showTenantSlugDialog(context),
-            borderRadius: BorderRadius.circular(20),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: slug.isEmpty
-                    ? AppColors.warningBg(context)
-                    : AppColors.surface(context),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: slug.isEmpty
-                      ? AppColors.warning
-                      : AppColors.border(context),
+          if (slug.isEmpty) {
+            return InkWell(
+              onTap: () => _showAuthSettingsDialog(context),
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: AppColors.warningBg(context),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppColors.warning),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.storefront_rounded,
+                      size: 14,
+                      color: AppColors.warning,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Outlet belum diatur · Ketuk untuk atur',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textMain(context),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.storefront_rounded,
-                    size: 14,
-                    color: slug.isEmpty
-                        ? AppColors.warning
-                        : AppColors.accent(context),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    slug.isEmpty ? 'Atur Kode Outlet (Wajib)' : 'Outlet: $slug',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textMain(context),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Icon(
-                    Icons.edit_rounded,
-                    size: 12,
+            );
+          }
+
+          return Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            decoration: BoxDecoration(
+              color: AppColors.surface(context),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.border(context)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.storefront_rounded,
+                  size: 13.5,
+                  color: AppColors.accent(context),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Outlet: $slug',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
                     color: AppColors.textSub(context),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           );
         }),
       ],
-    );
-  }
-
-  void _showTenantSlugDialog(BuildContext context) {
-    final slugController = TextEditingController(text: controller.tenantSlug.value);
-    Get.dialog(
-      AlertDialog(
-        title: const Text('Kode Outlet (Tenant Slug)'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Masukkan kode slug outlet Anda (contoh: kopi-senja, kedai-nusantara, warung-maju).',
-              style: TextStyle(fontSize: 12),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: slugController,
-              autofocus: true,
-              decoration: const InputDecoration(
-                hintText: 'cemara-sore',
-                border: OutlineInputBorder(),
-                isDense: true,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              Get.back();
-              await controller.updateTenantSlug(slugController.text);
-            },
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
     );
   }
 
@@ -437,97 +410,170 @@ class PinLoginView extends StatelessWidget {
     );
   }
 
-  void _showServerConfigDialog(BuildContext context) {
+  void _showAuthSettingsDialog(BuildContext context) {
     final storageService = Get.find<StorageService>();
     final apiProvider = Get.find<ApiProvider>();
-    final textController = TextEditingController(text: storageService.baseUrl);
+    final slugController = TextEditingController(text: controller.tenantSlug.value);
+    final urlController = TextEditingController(text: storageService.baseUrl);
+    bool showAdvancedServer = false;
 
     Get.dialog(
-      AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: Row(
-          children: [
-            Icon(Icons.cloud_outlined, color: AppColors.accent(context)),
-            SizedBox(width: 10),
-            Text('Alamat Server Toko', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Masukkan alamat server pusat data toko untuk menghubungkan aplikasi kasir:',
-              style: TextStyle(fontSize: 12.5, color: AppColors.textSub(context)),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: textController,
-              decoration: InputDecoration(
-                hintText: 'https://alamat-server-toko.com/api',
-                prefixIcon: const Icon(Icons.link_rounded, size: 20),
-                suffixIcon: Tooltip(
-                  message: 'Hapus / Kosongkan',
-                  child: IconButton(
-                    icon: const Icon(Icons.clear_rounded, size: 20, color: AppColors.textMuted),
-                    onPressed: () => textController.clear(),
-                  ),
+      StatefulBuilder(
+        builder: (context, setState) {
+          return AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            title: Row(
+              children: [
+                Icon(Icons.tune_rounded, color: AppColors.accent(context)),
+                const SizedBox(width: 10),
+                const Text(
+                  'Pengaturan Perangkat',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
-              ),
+              ],
             ),
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppColors.surface(context),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.border(context)),
-              ),
-              child: const Row(
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.info_outline_rounded, size: 15, color: AppColors.textMuted),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Gunakan alamat server lokal (Wi-Fi toko) atau domain server cloud yang diberikan oleh pengelola toko.',
-                      style: TextStyle(fontSize: 11, color: AppColors.textMuted, height: 1.3),
+                  Text(
+                    'Kode Outlet',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textMain(context),
                     ),
                   ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: slugController,
+                    textInputAction: TextInputAction.done,
+                    decoration: InputDecoration(
+                      hintText: 'contoh: kopi-senja',
+                      prefixIcon: const Icon(Icons.storefront_rounded, size: 20),
+                      suffixIcon: IconButton(
+                        tooltip: 'Hapus',
+                        icon: const Icon(Icons.clear_rounded, size: 18, color: AppColors.textMuted),
+                        onPressed: () => slugController.clear(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Masukkan kode slug outlet dari dashboard Admin Web Anda.',
+                    style: TextStyle(fontSize: 11.5, color: AppColors.textSub(context)),
+                  ),
+                  const SizedBox(height: 14),
+                  Divider(height: 1, color: AppColors.border(context)),
+                  const SizedBox(height: 6),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => setState(() => showAdvancedServer = !showAdvancedServer),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.cloud_outlined,
+                            size: 16,
+                            color: AppColors.textSub(context),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Pengaturan Server (Lanjutan)',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textSub(context),
+                              ),
+                            ),
+                          ),
+                          Icon(
+                            showAdvancedServer
+                                ? Icons.keyboard_arrow_up_rounded
+                                : Icons.keyboard_arrow_down_rounded,
+                            size: 18,
+                            color: AppColors.textSub(context),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (showAdvancedServer) ...[
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: urlController,
+                      decoration: InputDecoration(
+                        hintText: 'https://api.takkasirin.com/api',
+                        prefixIcon: const Icon(Icons.link_rounded, size: 20),
+                        suffixIcon: IconButton(
+                          tooltip: 'Hapus',
+                          icon: const Icon(Icons.clear_rounded, size: 18, color: AppColors.textMuted),
+                          onPressed: () => urlController.clear(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: () {
+                          urlController.text = ApiConstants.defaultBaseUrl;
+                        },
+                        icon: Icon(Icons.restart_alt_rounded, size: 15, color: AppColors.textSub(context)),
+                        label: Text(
+                          'Reset Default',
+                          style: TextStyle(fontSize: 11.5, color: AppColors.textSub(context)),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              textController.text = ApiConstants.defaultBaseUrl;
-            },
-            child: Text('Reset Default', style: TextStyle(color: AppColors.textSub(context))),
-          ),
-          TextButton(
-            onPressed: () => Get.back(),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.accentFill(context),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-            onPressed: () async {
-              final newUrl = textController.text.trim();
-              if (newUrl.isNotEmpty) {
-                await storageService.setBaseUrl(newUrl);
-                apiProvider.updateBaseUrl(newUrl);
-                Get.back();
-                AppSnackbar.success('Tersimpan', 'Alamat server toko berhasil diperbarui.');
-              }
-            },
-            child: const Text('Simpan'),
-          ),
-        ],
+            actions: [
+              TextButton(
+                onPressed: () => Get.back(),
+                child: const Text('Batal'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.accentFill(context),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                onPressed: () async {
+                  final newSlug = slugController.text.trim();
+                  final newUrl = urlController.text.trim();
+                  final urlChanged = newUrl.isNotEmpty && newUrl != storageService.baseUrl;
+
+                  if (urlChanged) {
+                    await storageService.setBaseUrl(newUrl);
+                    apiProvider.updateBaseUrl(newUrl);
+                  }
+                  if (newSlug != controller.tenantSlug.value) {
+                    await controller.updateTenantSlug(newSlug);
+                  }
+
+                  Get.back();
+                  if (urlChanged && newSlug.isNotEmpty) {
+                    AppSnackbar.success('Tersimpan', 'Kode outlet & alamat server berhasil diperbarui.');
+                  } else if (urlChanged) {
+                    AppSnackbar.success('Tersimpan', 'Alamat server berhasil diperbarui.');
+                  }
+                },
+                child: const Text('Simpan'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

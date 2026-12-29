@@ -1536,9 +1536,11 @@ class ShiftDialogs {
                           children: [
                             Icon(Icons.info_outline_rounded, size: 16, color: AppColors.info),
                             SizedBox(width: 8),
-                            Text(
-                              'Masukkan nominal fisik untuk menghitung selisih',
-                              style: TextStyle(fontSize: 12, color: AppColors.info, fontWeight: FontWeight.w500),
+                            Expanded(
+                              child: Text(
+                                'Masukkan nominal fisik untuk menghitung selisih',
+                                style: TextStyle(fontSize: 12, color: AppColors.info, fontWeight: FontWeight.w500),
+                              ),
                             ),
                           ],
                         ),
