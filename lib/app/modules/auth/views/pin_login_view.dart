@@ -416,6 +416,8 @@ class PinLoginView extends StatelessWidget {
     final slugController = TextEditingController(text: controller.tenantSlug.value);
     final urlController = TextEditingController(text: storageService.baseUrl);
     bool showAdvancedServer = false;
+    // NOTE: Sementara di-hide untuk rilis SaaS. Ubah ke `true` jika ingin menampilkan pengaturan URL server.
+    const bool enableServerConfigUi = false;
 
     Get.dialog(
       StatefulBuilder(
@@ -464,76 +466,79 @@ class PinLoginView extends StatelessWidget {
                     'Masukkan kode slug outlet dari dashboard Admin Web Anda.',
                     style: TextStyle(fontSize: 11.5, color: AppColors.textSub(context)),
                   ),
-                  const SizedBox(height: 14),
-                  Divider(height: 1, color: AppColors.border(context)),
-                  const SizedBox(height: 6),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(8),
-                    onTap: () => setState(() => showAdvancedServer = !showAdvancedServer),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.cloud_outlined,
-                            size: 16,
-                            color: AppColors.textSub(context),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Pengaturan Server (Lanjutan)',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textSub(context),
+                  // ignore: dead_code
+                  if (enableServerConfigUi) ...[
+                    const SizedBox(height: 14),
+                    Divider(height: 1, color: AppColors.border(context)),
+                    const SizedBox(height: 6),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => setState(() => showAdvancedServer = !showAdvancedServer),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.cloud_outlined,
+                              size: 16,
+                              color: AppColors.textSub(context),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Pengaturan Server (Lanjutan)',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textSub(context),
+                                ),
                               ),
                             ),
+                            Icon(
+                              showAdvancedServer
+                                  ? Icons.keyboard_arrow_up_rounded
+                                  : Icons.keyboard_arrow_down_rounded,
+                              size: 18,
+                              color: AppColors.textSub(context),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (showAdvancedServer) ...[
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: urlController,
+                        decoration: InputDecoration(
+                          hintText: 'https://api.takkasirin.com/api',
+                          prefixIcon: const Icon(Icons.link_rounded, size: 20),
+                          suffixIcon: IconButton(
+                            tooltip: 'Hapus',
+                            icon: const Icon(Icons.clear_rounded, size: 18, color: AppColors.textMuted),
+                            onPressed: () => urlController.clear(),
                           ),
-                          Icon(
-                            showAdvancedServer
-                                ? Icons.keyboard_arrow_up_rounded
-                                : Icons.keyboard_arrow_down_rounded,
-                            size: 18,
-                            color: AppColors.textSub(context),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (showAdvancedServer) ...[
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: urlController,
-                      decoration: InputDecoration(
-                        hintText: 'https://api.takkasirin.com/api',
-                        prefixIcon: const Icon(Icons.link_rounded, size: 20),
-                        suffixIcon: IconButton(
-                          tooltip: 'Hapus',
-                          icon: const Icon(Icons.clear_rounded, size: 18, color: AppColors.textMuted),
-                          onPressed: () => urlController.clear(),
+                          onPressed: () {
+                            urlController.text = ApiConstants.defaultBaseUrl;
+                          },
+                          icon: Icon(Icons.restart_alt_rounded, size: 15, color: AppColors.textSub(context)),
+                          label: Text(
+                            'Reset Default',
+                            style: TextStyle(fontSize: 11.5, color: AppColors.textSub(context)),
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton.icon(
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        onPressed: () {
-                          urlController.text = ApiConstants.defaultBaseUrl;
-                        },
-                        icon: Icon(Icons.restart_alt_rounded, size: 15, color: AppColors.textSub(context)),
-                        label: Text(
-                          'Reset Default',
-                          style: TextStyle(fontSize: 11.5, color: AppColors.textSub(context)),
-                        ),
-                      ),
-                    ),
+                    ],
                   ],
                 ],
               ),

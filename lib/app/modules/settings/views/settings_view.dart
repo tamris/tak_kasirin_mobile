@@ -43,9 +43,11 @@ class SettingsView extends GetView<SettingsController> {
           // _buildSoundSection(context),
           // const SizedBox(height: 16),
 
-          // Section 5: URL Server Backend
-          _buildServerConfigSection(context),
-          const SizedBox(height: 16),
+          // Section 5: URL Server Backend (HIDDEN)
+          // NOTE: Sementara di-hide untuk rilis SaaS (menggunakan default URL di ApiConstants).
+          // Uncomment 2 baris di bawah ini jika perlu pengaturan URL server manual.
+          // _buildServerConfigSection(context),
+          // const SizedBox(height: 16),
 
           // Section 6: Offline Sync
           _buildOfflineSyncSection(context),
@@ -629,6 +631,7 @@ class SettingsView extends GetView<SettingsController> {
     });
   }
 
+  // ignore: unused_element
   Widget _buildServerConfigSection(BuildContext context) {
     return Card(
       elevation: 0,
