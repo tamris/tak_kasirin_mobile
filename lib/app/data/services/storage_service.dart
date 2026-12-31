@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user_model.dart';
@@ -10,6 +12,19 @@ import '../../core/constants/api_constants.dart';
 
 class StorageService extends GetxService {
   late SharedPreferences _prefs;
+
+  final FlutterSecureStorage _secureStorage = const FlutterSecureStorage(
+    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+    iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
+  );
+
+  // In-memory cache untuk kredensial sensitif dari Secure Storage agar getter tetap sinkron
+  String? _cachedToken;
+  String? _cachedActivePin;
+  Map<String, String> _cachedPinHashes = {};
+  String _pinSalt = '';
+
+  static const String _keyPinSalt = 'secure_pin_salt_v1';
 
   static const String _keyToken = 'auth_token';
   static const String _keyUser = 'auth_user';
@@ -49,7 +64,99 @@ class StorageService extends GetxService {
 
   Future<StorageService> init() async {
     _prefs = await SharedPreferences.getInstance();
+    await _initSecureCredentials();
     return this;
+  }
+
+  Future<String?> _secureRead(String key) async {
+    try {
+      return await _secureStorage.read(key: key);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _secureWrite(String key, String value) async {
+    try {
+      await _secureStorage.write(key: key, value: value);
+    } catch (_) {
+      // Fallback aman untuk lingkungan unit test tanpa platform channel
+    }
+  }
+
+  Future<void> _secureDelete(String key) async {
+    try {
+      await _secureStorage.delete(key: key);
+    } catch (_) {
+      // Fallback aman untuk lingkungan unit test tanpa platform channel
+    }
+  }
+
+  String _generateRandomSalt() {
+    final rng = Random.secure();
+    final bytes = List<int>.generate(32, (_) => rng.nextInt(256));
+    return base64UrlEncode(bytes);
+  }
+
+  /// Muat kredensial dari Secure Storage & auto-migrasi data plaintext lama dari SharedPreferences
+  Future<void> _initSecureCredentials() async {
+    // 1. Per-device random salt untuk hash PIN offline
+    final savedSalt = await _secureRead(_keyPinSalt);
+    if (savedSalt != null && savedSalt.isNotEmpty) {
+      _pinSalt = savedSalt;
+    } else {
+      _pinSalt = _generateRandomSalt();
+      await _secureWrite(_keyPinSalt, _pinSalt);
+    }
+
+    // 2. Auth Token (migrasi otomatis dari SharedPreferences plaintext jika ada)
+    final legacyToken = _prefs.getString(_keyToken);
+    final secureToken = await _secureRead(_keyToken);
+    if (secureToken != null && secureToken.isNotEmpty) {
+      _cachedToken = secureToken;
+    } else if (legacyToken != null && legacyToken.isNotEmpty) {
+      _cachedToken = legacyToken;
+      await _secureWrite(_keyToken, legacyToken);
+    }
+    if (legacyToken != null) {
+      await _prefs.remove(_keyToken);
+    }
+
+    // 3. Active Cashier PIN (migrasi otomatis dari SharedPreferences plaintext jika ada)
+    final legacyPin = _prefs.getString(_keyActivePin);
+    final securePin = await _secureRead(_keyActivePin);
+    if (securePin != null && securePin.isNotEmpty) {
+      _cachedActivePin = securePin;
+    } else if (legacyPin != null && legacyPin.isNotEmpty) {
+      _cachedActivePin = legacyPin;
+      await _secureWrite(_keyActivePin, legacyPin);
+    }
+    if (legacyPin != null) {
+      await _prefs.remove(_keyActivePin);
+    }
+
+    // 4. Cashier PIN Hashes (migrasi otomatis dari SharedPreferences jika ada)
+    final legacyHashes = _prefs.getString(_keyCashierPinHashes);
+    final secureHashes = await _secureRead(_keyCashierPinHashes);
+    final rawHashes = (secureHashes != null && secureHashes.isNotEmpty)
+        ? secureHashes
+        : legacyHashes;
+    if (rawHashes != null && rawHashes.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawHashes);
+        if (decoded is Map) {
+          _cachedPinHashes = decoded.map((k, v) => MapEntry(k.toString(), v.toString()));
+        }
+        if (secureHashes == null || secureHashes.isEmpty) {
+          await _secureWrite(_keyCashierPinHashes, rawHashes);
+        }
+      } catch (_) {
+        _cachedPinHashes = {};
+      }
+    }
+    if (legacyHashes != null) {
+      await _prefs.remove(_keyCashierPinHashes);
+    }
   }
 
   // --- App Version / Release Notes ---
@@ -157,12 +264,14 @@ class StorageService extends GetxService {
   // --- Auth Token & Business-Day Cutoff (05:00 WIB) ---
   static const String _keyLoginTimestamp = 'login_timestamp_iso';
 
-  String? get token => _prefs.getString(_keyToken);
-  bool get hasToken => token != null && token!.isNotEmpty;
-  bool get isOfflineToken => token != null && token!.startsWith('offline_token_');
+  String? get token => _cachedToken;
+  bool get hasToken => _cachedToken != null && _cachedToken!.isNotEmpty;
+  bool get isOfflineToken => _cachedToken != null && _cachedToken!.startsWith('offline_token_');
 
   Future<void> saveToken(String token) async {
-    await _prefs.setString(_keyToken, token);
+    _cachedToken = token;
+    await _secureWrite(_keyToken, token);
+    await _prefs.remove(_keyToken);
     await _prefs.setString(_keyLoginTimestamp, DateTime.now().toIso8601String());
   }
 
@@ -185,15 +294,21 @@ class StorageService extends GetxService {
         loginBiz.day != nowBiz.day;
   }
 
-  // --- Active Cashier PIN for Auto Re-Auth ---
+  // --- Active Cashier PIN for Auto Re-Auth (Disimpan di Secure Storage) ---
   static const String _keyActivePin = 'active_cashier_pin';
-  String? get activePin => _prefs.getString(_keyActivePin);
+  String? get activePin => _cachedActivePin;
 
   Future<void> saveActivePin(String pin) async {
-    await _prefs.setString(_keyActivePin, pin);
+    _cachedActivePin = pin;
+    await _secureWrite(_keyActivePin, pin);
+    await _prefs.remove(_keyActivePin);
   }
 
   Future<void> clearAuth({bool keepActiveShift = true}) async {
+    _cachedToken = null;
+    _cachedActivePin = null;
+    await _secureDelete(_keyToken);
+    await _secureDelete(_keyActivePin);
     await _prefs.remove(_keyToken);
     await _prefs.remove(_keyUser);
     await _prefs.remove(_keyLoginTimestamp);
@@ -631,8 +746,17 @@ class StorageService extends GetxService {
     await _prefs.remove(_keyCachedTodayDate);
   }
 
-  // --- SHA-256 Helper ---
+  // --- Key-Stretched SHA-256 Helper dengan Per-Device Random Salt ---
   String hashPin(String pin) {
+    final salt = _pinSalt.isNotEmpty ? _pinSalt : 'tak_kasirin_pos_fallback_salt';
+    List<int> digest = utf8.encode('$salt:$pin');
+    for (int i = 0; i < 5000; i++) {
+      digest = sha256.convert(digest).bytes;
+    }
+    return base64UrlEncode(digest);
+  }
+
+  String _legacyHashPin(String pin) {
     final bytes = utf8.encode('tak_kasirin_pos_salt_$pin');
     return sha256.convert(bytes).toString();
   }
@@ -680,52 +804,46 @@ class StorageService extends GetxService {
 
   Future<void> saveCashierPinHash(int userId, String pin) async {
     final hash = hashPin(pin);
-    final raw = _prefs.getString(_keyCashierPinHashes);
-    Map<String, dynamic> map = {};
-    if (raw != null) {
-      try {
-        map = jsonDecode(raw);
-      } catch (_) {}
-    }
-    map[userId.toString()] = hash;
-    await _prefs.setString(_keyCashierPinHashes, jsonEncode(map));
+    _cachedPinHashes[userId.toString()] = hash;
+    await _secureWrite(_keyCashierPinHashes, jsonEncode(_cachedPinHashes));
+    await _prefs.remove(_keyCashierPinHashes);
   }
 
   UserModel? verifyOfflinePin(String pin, int? selectedUserId) {
+    if (_cachedPinHashes.isEmpty) return null;
+
     final inputHash = hashPin(pin);
-    final raw = _prefs.getString(_keyCashierPinHashes);
-    if (raw == null) return null;
+    final legacyHash = _legacyHashPin(pin);
+    bool matchesHash(String? expected) =>
+        expected != null && (expected == inputHash || expected == legacyHash);
 
-    try {
-      final Map<String, dynamic> map = jsonDecode(raw);
-      final cachedCashiers = getCachedCashiers();
+    final cachedCashiers = getCachedCashiers();
 
-      // 1. Jika kasir memilih avatar spesifik
-      if (selectedUserId != null && selectedUserId > 0) {
-        final expectedHash = map[selectedUserId.toString()];
-        if (expectedHash == inputHash) {
-          return cachedCashiers.firstWhereOrNull((c) => c.id == selectedUserId) ?? user;
-        }
-        return null;
+    // 1. Jika kasir memilih avatar spesifik
+    if (selectedUserId != null && selectedUserId > 0) {
+      final expectedHash = _cachedPinHashes[selectedUserId.toString()];
+      if (matchesHash(expectedHash)) {
+        return cachedCashiers.firstWhereOrNull((c) => c.id == selectedUserId) ?? user;
       }
+      return null;
+    }
 
-      // 2. Jika kasir langsung mengetik PIN tanpa pilih avatar
-      for (final entry in map.entries) {
-        if (entry.value == inputHash) {
-          final userId = int.tryParse(entry.key) ?? 0;
-          final matchedCashier = cachedCashiers.firstWhereOrNull((c) => c.id == userId);
-          if (matchedCashier != null) return matchedCashier;
-        }
+    // 2. Jika kasir langsung mengetik PIN tanpa pilih avatar
+    for (final entry in _cachedPinHashes.entries) {
+      if (matchesHash(entry.value)) {
+        final userId = int.tryParse(entry.key) ?? 0;
+        final matchedCashier = cachedCashiers.firstWhereOrNull((c) => c.id == userId);
+        if (matchedCashier != null) return matchedCashier;
       }
+    }
 
-      // 3. Cek user yang sedang tersimpan di session
-      if (user != null) {
-        final expectedHash = map[user!.id.toString()];
-        if (expectedHash == inputHash) {
-          return user;
-        }
+    // 3. Cek user yang sedang tersimpan di session
+    if (user != null) {
+      final expectedHash = _cachedPinHashes[user!.id.toString()];
+      if (matchesHash(expectedHash)) {
+        return user;
       }
-    } catch (_) {}
+    }
 
     return null;
   }
