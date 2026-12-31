@@ -189,8 +189,10 @@ class PinLoginView extends StatelessWidget {
   }
 
   Widget _buildOfflineBadge(BuildContext context) {
+    final apiProvider = Get.find<ApiProvider>();
     return Obx(() {
-      if (!controller.isOfflineMode.value) return const SizedBox.shrink();
+      final isMaint = apiProvider.isMaintenanceMode.value;
+      if (!controller.isOfflineMode.value && !isMaint) return const SizedBox.shrink();
       return Container(
         margin: const EdgeInsets.only(top: 10),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -207,7 +209,7 @@ class PinLoginView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.cloud_off_rounded,
+              isMaint ? Icons.build_circle_outlined : Icons.cloud_off_rounded,
               size: 14,
               color: AppColors.isDark(context)
                   ? Colors.amber.shade300
@@ -215,7 +217,7 @@ class PinLoginView extends StatelessWidget {
             ),
             const SizedBox(width: 6),
             Text(
-              'Mode Offline (Lokal)',
+              isMaint ? 'Pemeliharaan Server · Mode Offline Aktif' : 'Mode Offline (Lokal)',
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
@@ -596,8 +598,10 @@ class PinLoginView extends StatelessWidget {
         },
       ),
     ).whenComplete(() {
-      slugController.dispose();
-      urlController.dispose();
+      Future.delayed(const Duration(milliseconds: 350), () {
+        slugController.dispose();
+        urlController.dispose();
+      });
     });
   }
 }
