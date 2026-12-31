@@ -196,14 +196,23 @@ class SettingsController extends GetxController {
   /// Simpan Alamat Server Toko
   Future<void> saveBaseUrl() async {
     final newUrl = baseUrlController.text.trim();
-    if (newUrl.isNotEmpty) {
-      await _storageService.setBaseUrl(newUrl);
-      _apiProvider.updateBaseUrl(newUrl);
-      AppSnackbar.success(
-        'Tersimpan',
-        'Alamat server toko berhasil diperbarui.',
+    if (newUrl.isEmpty) return;
+
+    final parsed = Uri.tryParse(newUrl);
+    if (parsed == null || parsed.scheme.toLowerCase() != 'https' || parsed.host.isEmpty) {
+      AppSnackbar.warning(
+        'URL Tidak Valid',
+        'Alamat server toko wajib menggunakan format https:// yang valid.',
       );
+      return;
     }
+
+    await _storageService.setBaseUrl(newUrl);
+    _apiProvider.updateBaseUrl(newUrl);
+    AppSnackbar.success(
+      'Tersimpan',
+      'Alamat server toko berhasil diperbarui.',
+    );
   }
 
   /// Pindai perangkat bluetooth printer

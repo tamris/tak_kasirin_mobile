@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import '../../../data/models/user_model.dart';
 import '../../../data/models/shift_model.dart';
 import '../../../data/providers/api_provider.dart';
+import '../../../data/services/online_order_polling_service.dart';
 import '../../../data/services/storage_service.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../core/utils/app_snackbar.dart';
@@ -248,12 +249,15 @@ class AuthController extends GetxController with WidgetsBindingObserver {
 
   /// Logout kasir
   Future<void> logout() async {
+    if (Get.isRegistered<OnlineOrderPollingService>()) {
+      Get.find<OnlineOrderPollingService>().stopPolling();
+    }
     try {
       if (!_storageService.isOfflineToken) {
         await _apiProvider.post(ApiConstants.logout);
       }
     } catch (_) {}
-    await _storageService.clearAuth();
+    await _storageService.clearAuth(keepActiveShift: false);
     Get.offAllNamed(AppRoutes.pinLogin);
   }
 }

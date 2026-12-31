@@ -910,7 +910,7 @@ class TransactionsController extends GetxController {
         await fetchTodayTransactions();
         return true;
       } catch (e) {
-        AppSnackbar.danger('Gagal Ubah Metode Offline', e.toString());
+        AppSnackbar.danger('Gagal Ubah Metode Offline', ApiProvider.getErrorMessage(e));
         return false;
       } finally {
         isUpdatingPayment.value = false;

@@ -383,7 +383,10 @@ class OpenBillsController extends GetxController {
         );
       }
     } catch (e) {
-      AppSnackbar.danger('Gagal Cetak Tiket', e.toString());
+      AppSnackbar.danger(
+        'Gagal Cetak Tiket',
+        'Terjadi kendala saat mencetak tiket. Periksa koneksi printer dan coba lagi.',
+      );
     }
   }
 

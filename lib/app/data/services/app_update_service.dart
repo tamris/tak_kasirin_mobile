@@ -184,13 +184,31 @@ class AppUpdateService extends GetxService {
     );
   }
 
+  static const Set<String> _allowedDownloadHosts = {
+    'takkasirin.appslab.ai.id',
+    'github.com',
+    'objects.githubusercontent.com',
+  };
+
   Future<void> _openDownloadUrl(String url) async {
+    final uri = Uri.tryParse(url.trim());
+    if (uri == null ||
+        uri.scheme.toLowerCase() != 'https' ||
+        !_allowedDownloadHosts.contains(uri.host.toLowerCase())) {
+      Get.snackbar(
+        'Tautan Tidak Valid',
+        'Tautan unduhan pembaruan tidak berasal dari sumber resmi.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return;
+    }
+
     try {
-      await _channel.invokeMethod('openUrl', {'url': url});
+      await _channel.invokeMethod('openUrl', {'url': uri.toString()});
     } catch (_) {
       Get.snackbar(
         'Gagal Membuka Browser',
-        'Silakan buka $url secara manual di browser.',
+        'Silakan buka ${uri.toString()} secara manual di browser.',
         snackPosition: SnackPosition.BOTTOM,
       );
     }

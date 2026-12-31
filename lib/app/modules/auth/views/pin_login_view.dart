@@ -555,11 +555,26 @@ class PinLoginView extends StatelessWidget {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
                 onPressed: () async {
-                  final newSlug = slugController.text.trim();
+                  final newSlug = slugController.text.trim().toLowerCase();
+                  if (newSlug.isNotEmpty && !RegExp(r'^[a-z0-9-]+$').hasMatch(newSlug)) {
+                    AppSnackbar.warning(
+                      'Kode Outlet Tidak Valid',
+                      'Gunakan hanya huruf kecil, angka, dan tanda hubung (-). Contoh: kopi-senja',
+                    );
+                    return;
+                  }
+
                   final newUrl = urlController.text.trim();
                   final urlChanged = newUrl.isNotEmpty && newUrl != storageService.baseUrl;
-
                   if (urlChanged) {
+                    final parsed = Uri.tryParse(newUrl);
+                    if (parsed == null || parsed.scheme.toLowerCase() != 'https' || parsed.host.isEmpty) {
+                      AppSnackbar.warning(
+                        'URL Server Tidak Valid',
+                        'Alamat server wajib menggunakan format https:// yang valid.',
+                      );
+                      return;
+                    }
                     await storageService.setBaseUrl(newUrl);
                     apiProvider.updateBaseUrl(newUrl);
                   }
@@ -580,6 +595,9 @@ class PinLoginView extends StatelessWidget {
           );
         },
       ),
-    );
+    ).whenComplete(() {
+      slugController.dispose();
+      urlController.dispose();
+    });
   }
 }

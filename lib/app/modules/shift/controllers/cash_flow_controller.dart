@@ -48,6 +48,13 @@ class CashFlowController extends GetxController {
     fetchCategories();
   }
 
+  @override
+  void onClose() {
+    amountController.dispose();
+    notesController.dispose();
+    super.onClose();
+  }
+
   /// Ganti tipe Kas Keluar (out) vs Kas Masuk (in)
   void setType(String type) {
     if (selectedType.value == type) {
