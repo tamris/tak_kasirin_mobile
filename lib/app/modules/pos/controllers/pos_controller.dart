@@ -76,8 +76,8 @@ class PosController extends GetxController with WidgetsBindingObserver {
       fetchBootstrap();
       // 2B. Tampilkan popup Pembaruan Aplikasi 1x otomatis saat baru update ke versi terbaru
       _checkAndShowReleaseNotesIfUpdated();
-      // 3. Silent background sync setiap 30 detik agar perubahan pajak/harga & cutoff 05:00 langsung sinkron
-      _autoSyncTimer = Timer.periodic(const Duration(seconds: 30), (_) async {
+      // 3. Silent background sync setiap 60 detik agar perubahan pajak/harga & cutoff 05:00 tetap sinkron & hemat baterai
+      _autoSyncTimer = Timer.periodic(const Duration(seconds: 60), (_) async {
         if (await _checkSessionCutoff()) return;
         fetchBootstrap(isSilent: true);
       });

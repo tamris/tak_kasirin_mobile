@@ -47,10 +47,10 @@
 
 | No | Area | File & Baris | Temuan | Rencana Perbaikan | Dampak Perbaikan |
 |---|---|---|---|---|---|
-| L1 | Least Privilege Permission | `android/app/src/main/AndroidManifest.xml` (L7–8) | Izin `READ_MEDIA_AUDIO` & `READ_EXTERNAL_STORAGE` masih ada meski fitur custom sound di-hide. | Cabut izin tersebut jika fitur custom sound tidak dipakai di rilis production. | Mengurangi izin yang diminta ke pengguna dan mempermudah review Play Store. |
-| L2 | Efisiensi Polling & Sync | `pos_controller.dart` (L80) & `online_order_polling_service.dart` (L61) | Bootstrap sync tiap 30 detik & polling order tiap 5 detik (komentar 12 detik). | Naikkan interval bootstrap ke 60–120 detik dan polling order ke 12–15 detik (atau nonaktifkan jika fitur Online Order mati). | Menghemat baterai perangkat kasir dan menekan beban server SaaS saat banyak outlet aktif bersamaan. |
-| L3 | Git Hygiene `.env` | `.gitignore` | Root `.gitignore` belum mencantumkan `.env` / `.env.*`. | Tambahkan `.env` dan `.env.*` ke root `.gitignore`. | Mencegah kebocoran credential jika suatu saat project menggunakan `.env`. |
-| L4 | Kesiapan iOS & Proteksi Layar | `ios/Runner/Info.plist`, `pin_login_view.dart` | Belum ada `NSBluetoothAlwaysUsageDescription` untuk iOS; layar PIN belum pakai `FLAG_SECURE`. | Tambahkan deskripsi Bluetooth sebelum rilis iOS; pertimbangkan `FLAG_SECURE` di layar PIN jika dibutuhkan. | Kesiapan submit App Store dan perlindungan tambahan terhadap screenshot di layar PIN. |
+| L1 **[FIXED]** | Least Privilege Permission | `android/app/src/main/AndroidManifest.xml` (L7–8) | Izin `READ_MEDIA_AUDIO` & `READ_EXTERNAL_STORAGE` masih ada meski fitur custom sound di-hide. | Cabut izin tersebut jika fitur custom sound tidak dipakai di rilis production. | Mengurangi izin yang diminta ke pengguna dan mempermudah review Play Store. |
+| L2 **[FIXED]** | Efisiensi Polling & Sync | `pos_controller.dart` (L80) & `online_order_polling_service.dart` (L61) | Bootstrap sync tiap 30 detik & polling order tiap 5 detik (komentar 12 detik). | Naikkan interval bootstrap ke 60–120 detik dan polling order ke 12–15 detik (atau nonaktifkan jika fitur Online Order mati). | Menghemat baterai perangkat kasir dan menekan beban server SaaS saat banyak outlet aktif bersamaan. |
+| L3 **[FIXED]** | Git Hygiene `.env` | `.gitignore` | Root `.gitignore` belum mencantumkan `.env` / `.env.*`. | Tambahkan `.env` dan `.env.*` ke root `.gitignore`. | Mencegah kebocoran credential jika suatu saat project menggunakan `.env`. |
+| L4 **[FIXED]** | Kesiapan iOS & Proteksi Layar | `ios/Runner/Info.plist`, `pin_login_view.dart` | Belum ada `NSBluetoothAlwaysUsageDescription` untuk iOS; layar PIN belum pakai `FLAG_SECURE`. | Tambahkan deskripsi Bluetooth sebelum rilis iOS; pertimbangkan `FLAG_SECURE` di layar PIN jika dibutuhkan. | Kesiapan submit App Store dan perlindungan tambahan terhadap screenshot di layar PIN. |
 
 ---
 

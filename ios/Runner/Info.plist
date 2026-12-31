@@ -45,5 +45,7 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>TakKasirin memerlukan akses Bluetooth untuk menghubungkan dan mencetak struk pada printer thermal.</string>
 </dict>
 </plist>
