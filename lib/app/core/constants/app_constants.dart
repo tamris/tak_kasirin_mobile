@@ -24,14 +24,14 @@ class AppConstants {
   static const List<ReleaseNote> releaseNotes = [
     ReleaseNote(
       version: '1.0.0',
-      date: '29 Des 2026',
+      date: '31 Des 2026',
       highlights: [
-        'Rilis awal Tak Kasirin Mobile',
+        'Rilis awal TakKasirin Mobile versi SaaS multi-outlet.',
         'Transaksi kasir lengkap: Dine In, Take Away, Delivery, Open Bill, serta manajemen Shift & Arus Kas.',
         'Dukungan penuh Mode Offline dengan sinkronisasi otomatis untuk transaksi, Open Bill, dan Shift saat internet kembali terhubung.',
-        'Cetak struk otomatis ke printer Bluetooth & LAN untuk Kasir, Barista, Dapur, Captain Order, serta QR Code masukan pelanggan.',
-        'Sistem Member & tukar poin langsung potong harga, plus dukungan Biaya Take Away dan sinkronisasi pengaturan dari Admin Web.',
-        'Tampilan responsif untuk HP & Tablet dengan dukungan Light Mode dan Dark Mode.',
+        'Cetak struk otomatis ke printer Bluetooth & LAN untuk Kasir, Barista, Dapur, Captain Order, plus dukungan Custom QR Code struk dari Admin Web.',
+        'Sistem Member & tukar poin langsung potong harga, lengkap dengan ringkasan Poin Member (poin didapat, digunakan, dan sisa saldo) pada struk cetak & pratinjau.',
+        'Tampilan responsif untuk HP & Tablet dengan dukungan Light Mode, Dark Mode, serta logo outlet dinamis dari Admin Web.',
       ],
     ),
   ];
