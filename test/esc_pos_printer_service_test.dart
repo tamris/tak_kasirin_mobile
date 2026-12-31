@@ -127,9 +127,11 @@ void main() {
       final bytes = await service.generateCustomerReceiptBytes(payload);
       final text = String.fromCharCodes(bytes);
 
-      expect(text.contains('Status Member'), isFalse);
-      expect(text.contains('Poin Diperoleh'), isFalse);
-      expect(text.contains('Sisa Saldo Poin'), isFalse);
+      expect(text.contains('*** POIN MEMBER ***'), isTrue);
+      expect(text.contains('Poin Didapat'), isTrue);
+      expect(text.contains('+10 Poin'), isTrue);
+      expect(text.contains('Sisa Saldo Poin'), isTrue);
+      expect(text.contains('100 Poin'), isTrue);
     });
   });
 }

@@ -1328,7 +1328,7 @@ class EscPosPrinterService extends GetxService {
       buffer.write('${line32("Kembali", formatNumber(change))}\n');
     }
 
-    // 6b. QR CODE STRUK (FEEDBACK / KLAIM POIN LOYALTY SESUAI SETTING BACKEND)
+    // 6b. RINGKASAN POIN LOYALTY MEMBER + QR CODE STRUK
     final receiptQr = (payload['receipt_qr'] is Map)
         ? Map<String, dynamic>.from(payload['receipt_qr'] as Map)
         : null;
@@ -1348,8 +1348,31 @@ class EscPosPrinterService extends GetxService {
         : (payload['points_earned'] != null
               ? int.tryParse(payload['points_earned'].toString()) ?? 0
               : 0);
+    final int pointsBalance = (loyalty?['points_balance'] != null)
+        ? int.tryParse(loyalty!['points_balance'].toString()) ?? 0
+        : (payload['points_balance'] != null
+              ? int.tryParse(payload['points_balance'].toString()) ?? 0
+              : 0);
 
     final bool isGuest = (customerPhone == null || customerPhone.isEmpty);
+
+    // Tampilkan rincian poin member di struk jika member terhubung
+    if (!isGuest && (pointsEarned > 0 || pointsRedeemed > 0 || pointsBalance > 0)) {
+      buffer.write('--------------------------------\n');
+      buffer.write(alignCenter);
+      buffer.write('*** POIN MEMBER ***\n');
+      buffer.write(alignLeft);
+      buffer.write('${line32('No. Member', customerPhone)}\n');
+      if (pointsEarned > 0) {
+        buffer.write('${line32('Poin Didapat', '+$pointsEarned Poin')}\n');
+      }
+      if (pointsRedeemed > 0) {
+        buffer.write('${line32('Poin Digunakan', '-$pointsRedeemed Poin')}\n');
+      }
+      if (pointsBalance > 0) {
+        buffer.write('${line32('Sisa Saldo Poin', '$pointsBalance Poin')}\n');
+      }
+    }
 
     String? finalQrUrl;
     String? finalQrTitle;
@@ -1362,14 +1385,18 @@ class EscPosPrinterService extends GetxService {
         finalQrUrl = qrUrl;
         finalQrTitle = receiptQr['title']?.toString().isNotEmpty == true
             ? receiptQr['title'].toString()
-            : (qrMode == 'feedback'
-                  ? 'BANTU KAMI JADI LEBIH BAIK!'
-                  : 'KLAIM POIN BELANJAAN INI!');
+            : (qrMode == 'custom'
+                  ? 'SCAN QR CODE'
+                  : (qrMode == 'feedback'
+                        ? 'BANTU KAMI JADI LEBIH BAIK!'
+                        : 'KLAIM POIN BELANJAAN INI!'));
         finalQrSubtitle = receiptQr['subtitle']?.toString().isNotEmpty == true
             ? receiptQr['subtitle'].toString()
-            : (qrMode == 'feedback'
-                  ? 'Scan QR kasih masukan (30 dtk):'
-                  : 'Scan QR untuk kumpulkan poin:');
+            : (qrMode == 'custom'
+                  ? 'Scan QR untuk info selengkapnya:'
+                  : (qrMode == 'feedback'
+                        ? 'Scan QR kasih masukan (30 dtk):'
+                        : 'Scan QR untuk kumpulkan poin:'));
       }
     } else if (isGuest &&
         ((claimToken != null && claimToken.isNotEmpty) ||
@@ -1377,7 +1404,7 @@ class EscPosPrinterService extends GetxService {
         pointsEarned > 0) {
       finalQrUrl = (claimUrl != null && claimUrl.isNotEmpty)
           ? claimUrl
-          : 'https://takkasirin.com/claim/$claimToken';
+          : 'https://takkasirin.appslab.ai.id/claim/$claimToken';
       finalQrTitle = 'KLAIM POIN BELANJAAN INI!';
       finalQrSubtitle = 'Scan QR untuk kumpulkan poin:';
     }
@@ -2406,7 +2433,7 @@ class EscPosPrinterService extends GetxService {
       'loyalty': {
         'points_earned': 10,
         'claim_token': 'DEMO-CLAIM-123',
-        'claim_url': 'https://takkasirin.com/claim/DEMO-CLAIM-123',
+        'claim_url': 'https://takkasirin.appslab.ai.id/claim/DEMO-CLAIM-123',
       },
       'footer': {
         'message': 'Terima kasih atas kunjungannya!',

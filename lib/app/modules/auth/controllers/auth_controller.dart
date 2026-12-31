@@ -47,12 +47,18 @@ class AuthController extends GetxController with WidgetsBindingObserver {
 
   Future<void> updateTenantSlug(String slug) async {
     final clean = slug.trim().toLowerCase();
+    final isChangingOutlet = clean != tenantSlug.value;
     await _storageService.saveTenantSlug(clean);
     tenantSlug.value = clean;
     selectedCashier.value = null;
     pin.value = '';
     errorMessage.value = '';
     cashiers.clear();
+    if (isChangingOutlet) {
+      await _storageService.saveCachedCashiers([]);
+      await _storageService.clearCachedTodayTransactions();
+      await _storageService.clearAuth(keepActiveShift: false);
+    }
     if (clean.isNotEmpty) {
       await fetchCashiers();
     }

@@ -94,7 +94,7 @@ class AppCachedImage extends StatelessWidget {
       width: width,
       height: height,
       fit: fit,
-      httpHeaders: httpHeaders ?? const {'ngrok-skip-browser-warning': 'true'},
+      httpHeaders: httpHeaders,
       fadeInDuration: fadeInDuration,
       fadeOutDuration: fadeOutDuration,
       memCacheWidth: memCacheWidth ?? ((width != null && width! > 0 && width!.isFinite) ? (width! * 2).toInt() : null),

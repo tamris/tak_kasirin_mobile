@@ -52,7 +52,6 @@ class ApiProvider extends getx.GetxService {
         headers: {
           'Accept': 'application/json',
           'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true',
         },
       ),
     );
@@ -62,7 +61,6 @@ class ApiProvider extends getx.GetxService {
         onRequest: (options, handler) {
           // Always use dynamic current base url & tenant slug in case updated in settings
           options.baseUrl = _storageService.baseUrl;
-          options.headers['ngrok-skip-browser-warning'] = 'true';
           final tenantSlug = _storageService.tenantSlug;
           if (tenantSlug.isNotEmpty) {
             options.headers['X-Tenant-Slug'] = tenantSlug;
@@ -159,6 +157,7 @@ class ApiProvider extends getx.GetxService {
       final response = await _dio.post(
         ApiConstants.pinLogin,
         data: {
+          'tenant_slug': _storageService.tenantSlug,
           'pin': pin,
           'device_name': 'POS-Mobile-App',
         },

@@ -93,7 +93,14 @@ class ReceiptViewDialog {
         : (payload['points_earned'] != null
               ? int.tryParse(payload['points_earned'].toString()) ?? 0
               : 0);
+    final int pointsBalance = (loyalty?['points_balance'] != null)
+        ? int.tryParse(loyalty!['points_balance'].toString()) ?? 0
+        : (payload['points_balance'] != null
+              ? int.tryParse(payload['points_balance'].toString()) ?? 0
+              : 0);
     final bool isGuest = (customerPhone == null || customerPhone.isEmpty);
+    final bool showMemberPoints =
+        !isGuest && (pointsEarned > 0 || pointsRedeemed > 0 || pointsBalance > 0);
 
     String? previewQrUrl;
     String previewQrTitle = 'KLAIM POIN BELANJAAN INI!';
@@ -107,17 +114,23 @@ class ReceiptViewDialog {
         previewQrUrl = qrUrl;
         previewQrTitle = receiptQr['title']?.toString().isNotEmpty == true
             ? receiptQr['title'].toString()
-            : (qrMode == 'feedback'
-                  ? 'BANTU KAMI JADI LEBIH BAIK!'
-                  : 'KLAIM POIN BELANJAAN INI!');
+            : (qrMode == 'custom'
+                  ? 'SCAN QR CODE'
+                  : (qrMode == 'feedback'
+                        ? 'BANTU KAMI JADI LEBIH BAIK!'
+                        : 'KLAIM POIN BELANJAAN INI!'));
         previewQrSubtitle = receiptQr['subtitle']?.toString().isNotEmpty == true
             ? receiptQr['subtitle'].toString()
+            : (qrMode == 'custom'
+                  ? 'Scan QR untuk informasi selengkapnya'
+                  : (qrMode == 'feedback'
+                        ? 'Scan QR untuk kasih masukan'
+                        : 'Scan QR untuk kumpulkan poin:'));
+        previewQrBadge = qrMode == 'custom'
+            ? '[QR Code Struk]'
             : (qrMode == 'feedback'
-                  ? 'Scan QR untuk kasih masukan'
-                  : 'Scan QR untuk kumpulkan poin:');
-        previewQrBadge = qrMode == 'feedback'
-            ? '[QR Code Feedback]'
-            : '[QR Code Klaim Poin]';
+                  ? '[QR Code Feedback]'
+                  : '[QR Code Klaim Poin]');
       }
     } else if (isGuest &&
         ((claimToken != null && claimToken.isNotEmpty) ||
@@ -125,7 +138,7 @@ class ReceiptViewDialog {
         pointsEarned > 0) {
       previewQrUrl = (claimUrl != null && claimUrl.isNotEmpty)
           ? claimUrl
-          : 'https://takkasirin.com/claim/$claimToken';
+          : 'https://takkasirin.appslab.ai.id/claim/$claimToken';
     }
 
     final footer = payload['footer'] ?? {};
@@ -432,7 +445,32 @@ class ReceiptViewDialog {
                     CurrencyFormatter.formatWithoutSymbol(change),
                   ),
 
-                  // QR Code Struk (Feedback / Klaim Poin sesuai pengaturan backend)
+                  // Ringkasan Poin Loyalty Member
+                  if (showMemberPoints) ...[
+                    const Text(
+                      '----------------------------------------',
+                      style: TextStyle(fontSize: 10, color: Colors.black38),
+                    ),
+                    const Text(
+                      '*** POIN MEMBER ***',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    _buildReceiptRow('No. Member', customerPhone),
+                    if (pointsEarned > 0)
+                      _buildReceiptRow('Poin Didapat', '+$pointsEarned Poin', isBold: true),
+                    if (pointsRedeemed > 0)
+                      _buildReceiptRow('Poin Digunakan', '-$pointsRedeemed Poin'),
+                    if (pointsBalance > 0)
+                      _buildReceiptRow('Sisa Saldo Poin', '$pointsBalance Poin', isBold: true),
+                  ],
+
+                  // QR Code Struk (Custom / Feedback / Klaim Poin sesuai pengaturan backend)
                   if (previewQrUrl != null && previewQrUrl.isNotEmpty) ...[
                     const Text(
                       '----------------------------------------',
