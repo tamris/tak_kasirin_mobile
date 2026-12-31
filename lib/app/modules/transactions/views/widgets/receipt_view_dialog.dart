@@ -15,7 +15,8 @@ class ReceiptViewDialog {
     final shopName = header['shop_name'] ?? 'POS CAFE';
     final address = header['address'] ?? '';
     final phone = header['phone'] ?? '';
-    final String? logoUrl = header['logo_url']?.toString();
+    final String? logoUrl =
+        header['shop_logo_url']?.toString() ?? header['logo_url']?.toString();
     final bool showLogo = (header['show_logo'] is bool)
         ? header['show_logo'] as bool
         : true;
@@ -164,32 +165,17 @@ class ReceiptViewDialog {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // Logo Cafe (Dinamis dari Backend URL / Fallback Asset)
-                  if (showLogo)
+                  // Logo Outlet (Hanya tampil jika outlet sudah upload logo di Admin Web)
+                  if (showLogo && logoUrl != null && logoUrl.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 2.0, bottom: 6.0),
-                      child: (logoUrl != null && logoUrl.isNotEmpty)
-                          ? CachedNetworkImage(
-                              imageUrl: logoUrl,
-                              height: 52,
-                              fit: BoxFit.contain,
-                              placeholder: (_, __) =>
-                                  const SizedBox(height: 52),
-                              errorWidget: (_, __, ___) => Image.asset(
-                                'assets/icons/cafe_logo.png',
-                                height: 52,
-                                fit: BoxFit.contain,
-                                errorBuilder: (_, __, ___) =>
-                                    const SizedBox.shrink(),
-                              ),
-                            )
-                          : Image.asset(
-                              'assets/icons/cafe_logo.png',
-                              height: 52,
-                              fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) =>
-                                  const SizedBox.shrink(),
-                            ),
+                      child: CachedNetworkImage(
+                        imageUrl: logoUrl,
+                        height: 52,
+                        fit: BoxFit.contain,
+                        placeholder: (_, __) => const SizedBox(height: 52),
+                        errorWidget: (_, __, ___) => const SizedBox.shrink(),
+                      ),
                     ),
 
                   // Shop Header

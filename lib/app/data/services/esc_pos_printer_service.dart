@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:image/image.dart' as img;
+import 'package:path_provider/path_provider.dart';
 import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 import 'storage_service.dart';
 import '../models/printer_profile_model.dart';
@@ -89,6 +90,63 @@ class EscPosPrinterService extends GetxService {
     return ok;
   }
 
+  Future<File?> _getLogoCacheFile(String fileName) async {
+    if (kIsWeb) return null;
+    try {
+      final dir = await getApplicationSupportDirectory();
+      return File('${dir.path}/$fileName');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _saveLogoToDiskCache(String logoUrl, Uint8List imageBytes) async {
+    try {
+      final imgFile = await _getLogoCacheFile('outlet_receipt_logo.png');
+      final urlFile = await _getLogoCacheFile('outlet_receipt_logo_url.txt');
+      if (imgFile != null && urlFile != null) {
+        await imgFile.writeAsBytes(imageBytes, flush: true);
+        await urlFile.writeAsString(logoUrl, flush: true);
+      }
+    } catch (_) {}
+  }
+
+  Future<List<int>?> _loadLogoFromDiskCache(String expectedUrl) async {
+    try {
+      final imgFile = await _getLogoCacheFile('outlet_receipt_logo.png');
+      final urlFile = await _getLogoCacheFile('outlet_receipt_logo_url.txt');
+      if (imgFile == null || !await imgFile.exists()) return null;
+
+      if (urlFile != null && await urlFile.exists()) {
+        final savedUrl = (await urlFile.readAsString()).trim();
+        if (savedUrl.isNotEmpty && savedUrl != expectedUrl) {
+          return null;
+        }
+      }
+
+      final bytes = await imgFile.readAsBytes();
+      if (bytes.isEmpty) return null;
+      final escBytes = convertImageToEscPosBitImage(bytes, maxWidth: 200);
+      if (escBytes.isNotEmpty) {
+        _cachedLogoUrl = expectedUrl;
+        _cachedLogoEscPosBytes = escBytes;
+        return escBytes;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<void> _clearLogoDiskCache() async {
+    _cachedLogoUrl = null;
+    _cachedLogoEscPosBytes = null;
+    try {
+      final imgFile = await _getLogoCacheFile('outlet_receipt_logo.png');
+      final urlFile = await _getLogoCacheFile('outlet_receipt_logo_url.txt');
+      if (imgFile != null && await imgFile.exists()) await imgFile.delete();
+      if (urlFile != null && await urlFile.exists()) await urlFile.delete();
+    } catch (_) {}
+  }
+
   Future<List<int>?> _loadShopLogoEscPosBytes(dynamic header) async {
     String? logoUrl;
     if (header is Map) {
@@ -98,21 +156,28 @@ class EscPosPrinterService extends GetxService {
       logoUrl = Get.find<PosController>().cafeSettings.value.shopLogoUrl;
     }
 
-    if (!kIsWeb && logoUrl != null && logoUrl.startsWith('http')) {
-      if (_cachedLogoUrl == logoUrl && _cachedLogoEscPosBytes != null) {
+    if (logoUrl == null || logoUrl.trim().isEmpty) {
+      await _clearLogoDiskCache();
+      return null;
+    }
+
+    final cleanUrl = logoUrl.trim();
+    if (!kIsWeb && cleanUrl.startsWith('http')) {
+      if (_cachedLogoUrl == cleanUrl && _cachedLogoEscPosBytes != null) {
         return _cachedLogoEscPosBytes;
       }
       try {
         final client = HttpClient()..connectionTimeout = const Duration(seconds: 3);
         try {
-          final request = await client.getUrl(Uri.parse(logoUrl)).timeout(const Duration(seconds: 3));
+          final request = await client.getUrl(Uri.parse(cleanUrl)).timeout(const Duration(seconds: 3));
           final response = await request.close().timeout(const Duration(seconds: 3));
           if (response.statusCode == 200) {
             final bytes = await consolidateHttpClientResponseBytes(response).timeout(const Duration(seconds: 3));
             final escBytes = convertImageToEscPosBitImage(bytes, maxWidth: 200);
             if (escBytes.isNotEmpty) {
-              _cachedLogoUrl = logoUrl;
+              _cachedLogoUrl = cleanUrl;
               _cachedLogoEscPosBytes = escBytes;
+              await _saveLogoToDiskCache(cleanUrl, bytes);
               return escBytes;
             }
           }
@@ -120,20 +185,16 @@ class EscPosPrinterService extends GetxService {
           client.close();
         }
       } catch (_) {
-        // Fallback ke logo lokal jika offline atau gagal unduh
+        // Offline atau gagal unduh: muat dari disk cache permanen
+        final diskCached = await _loadLogoFromDiskCache(cleanUrl);
+        if (diskCached != null) {
+          return diskCached;
+        }
       }
     }
 
-    try {
-      final ByteData byteData = await rootBundle.load('assets/icons/cafe_logo.png');
-      final escBytes = convertImageToEscPosBitImage(
-        byteData.buffer.asUint8List(),
-        maxWidth: 200,
-      );
-      return escBytes.isNotEmpty ? escBytes : null;
-    } catch (_) {
-      return null;
-    }
+    // Tidak ada fallback logo lokal jika outlet belum upload logo (konsisten dengan Web)
+    return null;
   }
 
   @override
