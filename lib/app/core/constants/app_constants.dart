@@ -12,8 +12,8 @@ class ReleaseNote {
 
 class AppConstants {
   static const String appName = 'TakKasirin';
-  static const String appVersion = '1.0.0';
-  static const String appBuild = '1';
+  static const String appVersion = '1.0.1';
+  static const String appBuild = '2';
   static const String appReleaseType = 'Stabil';
 
   static String get fullVersion => 'v$appVersion+$appBuild';
@@ -22,6 +22,17 @@ class AppConstants {
 
   /// Catatan pembaruan aplikasi (tambahkan versi baru di paling atas)
   static const List<ReleaseNote> releaseNotes = [
+    ReleaseNote(
+      version: '1.0.1',
+      date: '31 Des 2026',
+      highlights: [
+        'Peningkatan keamanan produksi: penyimpanan token, PIN aktif, dan hash PIN offline kini terenkripsi di Secure Storage perangkat, plus hardening build rilis.',
+        'Mode Offline otomatis aktif saat server sedang pemeliharaan (maintenance) tanpa perlu mematikan internet, lengkap dengan notifikasi status Offline, Pemeliharaan, dan Kembali Online.',
+        'Tampilan Manajemen Printer lebih rapi (grid 2x2 sama rata) dengan validasi anti-duplikat tugas cetak & Cash Drawer antar printer.',
+        'Dukungan penuh Custom QR Code struk, ringkasan Poin Member di struk cetak & pratinjau, serta disk cache permanen agar logo outlet tetap tercetak saat offline.',
+        'Perbaikan stabilitas: auto-clear cache saat ganti Kode Outlet, sanitasi pesan error, dan perbaikan kebocoran memori dialog/controller.',
+      ],
+    ),
     ReleaseNote(
       version: '1.0.0',
       date: '29 Des 2026',

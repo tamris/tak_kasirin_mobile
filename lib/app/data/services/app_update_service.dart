@@ -106,12 +106,12 @@ class AppUpdateService extends GetxService {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isMandatory ? 'Wajib Update Aplikasi' : 'Update Tersedia',
+                      isMandatory ? 'Pembaruan Wajib Tersedia' : 'Pembaruan Tersedia',
                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'v$version (Build $buildNumber)${fileSize.isNotEmpty ? ' · $fileSize' : ''}',
+                      'Versi $version${fileSize.isNotEmpty ? ' · $fileSize' : ''}',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
@@ -129,8 +129,8 @@ class AppUpdateService extends GetxService {
             children: [
               Text(
                 isMandatory
-                    ? 'Versi terbaru Tak Kasirin POS wajib dipasang untuk melanjutkan operasional kasir.'
-                    : 'Versi terbaru Tak Kasirin POS sudah tersedia untuk diunduh.',
+                    ? 'Perbarui TakKasirin ke versi terbaru untuk menjaga keamanan dan kelancaran transaksi Anda.'
+                    : 'Versi terbaru TakKasirin kini tersedia dengan peningkatan performa dan stabilitas.',
                 style: const TextStyle(fontSize: 13, height: 1.45),
               ),
               if (releaseNotes.isNotEmpty) ...[
@@ -175,7 +175,7 @@ class AppUpdateService extends GetxService {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
               ),
               icon: const Icon(Icons.download_rounded, size: 17),
-              label: const Text('Download Update'),
+              label: const Text('Perbarui Sekarang'),
             ),
           ],
         ),
